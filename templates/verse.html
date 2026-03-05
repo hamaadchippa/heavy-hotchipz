@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+{% block title %}{{ verse.surah_name }} {{ verse.verse_key }} — Noor{% endblock %}
+
+{% block body %}
+<div
+  class="max-w-lg mx-auto"
+  x-data="reflectionApp()"
+>
+
+  <!-- Sticky header -->
+  <div class="sticky top-0 z-10 border-b border-beige-300 px-4 py-3 flex items-center gap-3" style="background-color:#F8F1E3;">
+    <a href="/surah/{{ verse.surah_num }}" class="text-sage-600 hover:text-sage-700 p-1.5 -ml-1.5 rounded-lg transition-colors">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M19 12H5"/><path d="M12 5l-7 7 7 7"/>
+      </svg>
+    </a>
+
+    <div class="flex-1 min-w-0">
+      <div class="font-semibold text-[#3D3328] truncate">{{ verse.surah_name }}</div>
+      <div class="text-xs text-beige-600">Ayah {{ verse.ayah_num }}</div>
+    </div>
+
+    <div class="text-right shrink-0">
+      <div class="text-xs text-beige-500">Juz {{ verse.juz }}</div>
+      <div class="text-xs text-beige-400">Page {{ verse.page }}</div>
+    </div>
+  </div>
+
+  <!-- Main content -->
+  <div class="px-5 pt-6 pb-12 space-y-6">
+
+    <!-- Arabic text -->
+    <div class="bg-white border border-beige-200 rounded-2xl px-5 py-6 shadow-sm">
+      <p class="font-arabic text-2xl text-[#3D3328] text-right leading-[2.2]">
+        {{ verse.arabic_text }}
+      </p>
+    </div>
+
+    <!-- English translation -->
+    <div class="px-1">
+      <p class="text-[#3D3328] italic leading-relaxed text-center text-sm">
+        "{{ verse.english_text }}"
+      </p>
+    </div>
+
+    <!-- Divider -->
+    <div class="border-t border-beige-300"></div>
+
+    <!-- Reflect button (hidden once tapped) -->
+    <div x-show="!started">
+      <button
+        @click="getReflection()"
+        class="w-full bg-sage-500 hover:bg-sage-600 active:bg-sage-700 text-white font-medium rounded-xl py-4 transition-colors shadow-sm flex items-center justify-center gap-2 text-sm"
+      >
+        <span>🌙</span>
+        <span>Get Reflection</span>
+      </button>
+    </div>
+
+    <!-- Thinking indicator -->
+    <div x-show="started && !contextText" x-cloak class="py-6 text-center space-y-4">
+      <p class="text-sm text-beige-500">Reflecting on this verse…</p>
+      <div class="flex justify-center gap-1.5">
+        <div class="w-2 h-2 bg-sage-400 rounded-full animate-bounce" style="animation-delay:0ms"></div>
+        <div class="w-2 h-2 bg-sage-400 rounded-full animate-bounce" style="animation-delay:180ms"></div>
+        <div class="w-2 h-2 bg-sage-400 rounded-full animate-bounce" style="animation-delay:360ms"></div>
+      </div>
+    </div>
+
+    <!-- Reflection — appears section by section as stream arrives -->
+    <div x-show="contextText" x-cloak class="space-y-6">
+
+      <!-- Context -->
+      <div class="space-y-2">
+        <div class="flex items-center gap-1.5 text-xs font-semibold text-sage-600 uppercase tracking-wider">
+          <span>📜</span> Context
+        </div>
+        <p class="text-sm text-[#3D3328] leading-relaxed" x-text="contextText"></p>
+      </div>
+
+      <!-- Reflection -->
+      <div x-show="reflectionText" x-cloak class="space-y-2">
+        <div class="flex items-center gap-1.5 text-xs font-semibold text-sage-600 uppercase tracking-wider">
+          <span>🌙</span> Reflection
+        </div>
+        <p class="text-sm text-[#3D3328] leading-relaxed" x-text="reflectionText"></p>
+      </div>
+
+      <!-- Insight (orange panel) -->
+      <div x-show="insightText" x-cloak class="bg-orange-50 border border-orange-200 rounded-2xl px-5 py-5">
+        <div class="flex items-center gap-1.5 text-xs font-semibold text-orange-600 uppercase tracking-wider mb-3">
+          <span>💡</span> Key Insight
+        </div>
+        <p class="text-orange-900 italic text-sm text-center leading-relaxed font-medium" x-text="insightText"></p>
+      </div>
+
+      <!-- Error -->
+      <div x-show="error" x-cloak class="text-center text-sm text-red-500 py-2" x-text="error"></div>
+
+    </div>
+
+  </div>
+</div>
+
+<script>
+  const verseData = {{ verse_json | safe }};
+
+  function reflectionApp() {
+    return {
+      started:        false,
+      buffer:         '',
+      contextText:    '',
+      reflectionText: '',
+      insightText:    '',
+      error:          '',
+
+      async getReflection() {
+        this.started        = true;
+        this.buffer         = '';
+        this.contextText    = '';
+        this.reflectionText = '';
+        this.insightText    = '';
+        this.error          = '';
+
+        try {
+          const res = await fetch('/api/reflect', {
+            method:  'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body:    JSON.stringify({
+              verse_key:    verseData.verse_key,
+              surah_name:   verseData.surah_name,
+              arabic_text:  verseData.arabic_text,
+              english_text: verseData.english_text,
+            }),
+          });
+
+          if (!res.ok) {
+            this.error = 'Could not load reflection. Please try again.';
+            return;
+          }
+
+          const reader  = res.body.getReader();
+          const decoder = new TextDecoder();
+
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            this.buffer += decoder.decode(value, { stream: true });
+            this.parseBuffer();
+          }
+
+          this.parseBuffer(); // final pass
+
+        } catch (e) {
+          this.error = 'Something went wrong. Please try again.';
+          console.error(e);
+        }
+      },
+
+      parseBuffer() {
+        const t = this.buffer;
+
+        // Each section runs to the next marker or end of string
+        const ctx = t.match(/CONTEXT:\s*([\s\S]*?)(?:\n+REFLECTION:|$)/);
+        const ref = t.match(/REFLECTION:\s*([\s\S]*?)(?:\n+INSIGHT:|$)/);
+        const ins = t.match(/INSIGHT:\s*([\s\S]*?)$/);
+
+        if (ctx) this.contextText    = ctx[1].trim();
+        if (ref) this.reflectionText = ref[1].trim();
+        if (ins) this.insightText    = ins[1].trim();
+      },
+    };
+  }
+</script>
+{% endblock %}

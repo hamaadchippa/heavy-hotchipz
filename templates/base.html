@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>{% block title %}Noor{% endblock %}</title>
+
+  <!-- PWA / iPhone home screen -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Noor">
+  <meta name="theme-color" content="#F8F1E3">
+  <link rel="manifest" href="/manifest.json">
+
+  <!-- Fonts: Inter (Latin) + Amiri (Arabic) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Inter:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS (JIT/CDN — generates all utilities on demand) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            sage: {
+              50:  '#f4f7f2',
+              100: '#e4ede0',
+              200: '#c9dcc3',
+              300: '#a8c69e',
+              400: '#82ae74',
+              500: '#7a9e6e',
+              600: '#5c7d52',
+              700: '#486340',
+              800: '#3a4f33',
+              900: '#2f402a',
+            },
+            orange: {
+              50:  '#fef4ed',
+              100: '#fde5d0',
+              200: '#fac9a1',
+              300: '#f7a972',
+              400: '#e8916a',
+              500: '#d4784a',
+              600: '#b85f35',
+              700: '#92482a',
+              800: '#6e3420',
+              900: '#4a2115',
+            },
+            beige: {
+              50:  '#fdfaf4',
+              100: '#f8f1e3',
+              200: '#efe3cc',
+              300: '#e3ceaf',
+              400: '#d4bc96',
+              500: '#c1a476',
+              600: '#a08456',
+              700: '#7d6540',
+              800: '#5c4a2e',
+              900: '#3a2e1c',
+            },
+          },
+          fontFamily: {
+            sans:   ['Inter', 'ui-sans-serif', 'system-ui'],
+            arabic: ['Amiri', 'Georgia', 'serif'],
+          },
+        },
+      },
+    }
+  </script>
+
+  <!-- Alpine.js -->
+  <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+
+  <style>
+    body {
+      background-color: #F8F1E3;
+      color: #3D3328;
+      font-family: 'Inter', ui-sans-serif, system-ui;
+      -webkit-font-smoothing: antialiased;
+    }
+    .font-arabic {
+      font-family: 'Amiri', Georgia, serif;
+      direction: rtl;
+      unicode-bidi: embed;
+    }
+    /* Smooth show/hide for Alpine x-show */
+    [x-cloak] { display: none !important; }
+  </style>
+</head>
+<body class="min-h-screen">
+  {% block body %}{% endblock %}
+</body>
+</html>

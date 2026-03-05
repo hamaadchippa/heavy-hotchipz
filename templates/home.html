@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Noor — Quran Companion{% endblock %}
+
+{% block body %}
+<div x-data="surahApp()" class="max-w-lg mx-auto px-4 pb-12">
+
+  <!-- Header -->
+  <div class="text-center pt-10 pb-6">
+    <div class="font-arabic text-5xl text-sage-700 leading-tight mb-1">نور</div>
+    <div class="text-xl font-semibold tracking-[0.2em] text-sage-600">NOOR</div>
+    <div class="text-sm text-beige-600 mt-1.5 font-light">Quran Companion</div>
+  </div>
+
+  <!-- Search + Random -->
+  <div class="flex gap-2 mb-4">
+    <div class="relative flex-1">
+      <div class="absolute inset-y-0 left-3.5 flex items-center pointer-events-none">
+        <svg class="w-4 h-4 text-beige-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
+        </svg>
+      </div>
+      <input
+        x-model="search"
+        @input="filter()"
+        type="search"
+        placeholder="Search by name or number..."
+        autocomplete="off"
+        class="w-full bg-white border border-beige-300 rounded-xl pl-10 pr-4 py-3 text-sm text-[#3D3328] placeholder-beige-400 focus:outline-none focus:ring-2 focus:ring-sage-400 focus:border-transparent shadow-sm transition"
+      >
+    </div>
+    <a
+      href="/random"
+      class="flex items-center gap-1.5 bg-orange-500 hover:bg-orange-600 active:bg-orange-700 text-white rounded-xl px-4 py-3 text-sm font-medium shadow-sm transition-colors whitespace-nowrap"
+    >
+      <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
+        <path d="M10 3a7 7 0 100 14A7 7 0 0010 3zm0 2a5 5 0 110 10A5 5 0 0110 5z" opacity=".3"/>
+        <path d="M10 1a9 9 0 100 18A9 9 0 0010 1zm0 2a7 7 0 110 14A7 7 0 0110 3z"/>
+      </svg>
+      Random
+    </a>
+  </div>
+
+  <!-- Result count -->
+  <div class="text-xs text-beige-500 mb-3 px-0.5">
+    <span x-text="filtered.length"></span> of 114 surahs
+  </div>
+
+  <!-- Surah Grid -->
+  <div class="grid grid-cols-2 gap-3">
+    <template x-for="s in filtered" :key="s.number">
+      <a
+        :href="`/surah/${s.number}`"
+        class="group bg-white border border-beige-200 rounded-2xl p-4 flex flex-col gap-1.5 shadow-sm hover:border-sage-300 hover:shadow-md active:scale-95 transition-all duration-150"
+      >
+        <!-- Top row: number badge + type -->
+        <div class="flex justify-between items-center">
+          <span
+            class="text-xs font-semibold text-orange-600 bg-orange-50 rounded-full w-7 h-7 flex items-center justify-center leading-none"
+            x-text="s.number"
+          ></span>
+          <span
+            class="text-[10px] font-medium uppercase tracking-wide"
+            :class="s.revelationType === 'Meccan' ? 'text-sage-500' : 'text-orange-400'"
+            x-text="s.revelationType === 'Meccan' ? 'Meccan' : 'Medinan'"
+          ></span>
+        </div>
+
+        <!-- Arabic name -->
+        <div class="font-arabic text-xl text-[#3D3328] text-center mt-0.5 leading-relaxed" x-text="s.name"></div>
+
+        <!-- English name -->
+        <div class="text-sm font-medium text-[#3D3328] leading-snug" x-text="s.englishName"></div>
+
+        <!-- Verse count -->
+        <div class="text-xs text-beige-500 mt-auto pt-0.5" x-text="s.numberOfAyahs + ' verses'"></div>
+      </a>
+    </template>
+  </div>
+
+  <!-- Empty state -->
+  <div x-show="filtered.length === 0" x-cloak class="text-center py-16">
+    <div class="text-4xl mb-3 opacity-40">☽</div>
+    <div class="text-sm text-beige-500">No surahs match your search</div>
+  </div>
+
+</div>
+
+<script>
+  const allSurahs = {{ surahs_json | safe }};
+
+  function surahApp() {
+    return {
+      search:   '',
+      filtered: allSurahs,
+
+      filter() {
+        const q = this.search.toLowerCase().trim();
+        if (!q) {
+          this.filtered = allSurahs;
+          return;
+        }
+        this.filtered = allSurahs.filter(s =>
+          s.englishName.toLowerCase().includes(q) ||
+          (s.englishNameTranslation || '').toLowerCase().includes(q) ||
+          s.name.includes(this.search) ||
+          String(s.number) === q
+        );
+      },
+    };
+  }
+</script>
+{% endblock %}
